@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>刺客列傳：豫讓的國士之途</title>
+    <style>
+        body {
+            background-color: #0d0d0d;
+            color: #dcdcdc;
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            background-image: radial-gradient(circle, #1c1515 0%, #050505 100%);
+        }
+
+        .game-container {
+            background-color: #161616;
+            border: 1px solid #3a2222;
+            border-top: 5px solid #990000;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+            max-width: 650px;
+            width: 100%;
+            padding: 45px;
+            border-radius: 4px;
+        }
+
+        h1 {
+            color: #dd1111;
+            font-size: 26px;
+            text-align: center;
+            letter-spacing: 6px;
+            margin-top: 0;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #2a2a2a;
+            padding-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .status-container {
+            display: flex;
+            justify-content: space-between;
+            background-color: #0f0f0f;
+            padding: 12px 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 30px;
+            border: 1px solid #222;
+        }
+
+        .status-item span {
+            color: #ccaa44;
+            font-weight: bold;
+        }
+
+        #story-text {
+            font-size: 17px;
+            line-height: 1.9;
+            margin-bottom: 40px;
+            white-space: pre-line;
+            color: #e0e0e0;
+            letter-spacing: 0.5px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            background-color: #1f1f1f;
+            color: #cccccc;
+            border: 1px solid #3a3a3a;
+            padding: 16px 22px;
+            font-size: 15px;
+            cursor: pointer;
+            text-align: left;
+            border-radius: 4px;
+            transition: all 0.25s ease;
+            line-height: 1.4;
+        }
+
+        button:hover {
+            background-color: #4a1212;
+            border-color: #b30000;
+            color: #ffffff;
+            transform: translateX(6px);
+        }
+
+        button:active {
+            background-color: #661111;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>刺客列傳：豫讓的國士之途</h1>
+    
+    <div class="status-container">
+        <div class="status-item">當前章節: <span id="stage-display">序幕</span></div>
+        <div class="status-item">執念值: <span id="will-display">50</span></div>
+        <div class="status-item">智謀值: <span id="wits-display">50</span></div>
+    </div>
+    
+    <div id="story-text">載入中...</div>
+    
+    <div class="options-container" id="options-box"></div>
+</div>
+
+<script>
+    // 雙屬性系統：執念 (Willpower) 與 智謀 (Wits)
+    let will = 50;
+    let wits = 50;
+
+    const gameData = {
+        start: {
+            stageName: "序幕：國士之禮",
+            text: "你叫豫讓，晉國人。\n你曾先後侍奉過貴族范氏與中行氏，但他們都把你當作普通的庸才、眾人來對待，你過得鬱鬱寡歡。直到你遇見了智伯（智伯瑤）。\n\n智伯驚嘆於你的才能，對你極其尊崇，以「國士」的最高規格款待你。你第一次感受到了身為士人的尊嚴。\n\n然而好景不長，三家分晉的風暴襲來。趙襄子聯合韓、魏，大敗智家。智伯慘死，趙襄子甚至將智伯的頭顱漆成酒器，在宴席上大肆羞辱。\n\n此時，你隱姓埋名逃入深山，聽聞主公死後的慘狀，你目眥盡裂，咬牙切齒。擺在你面前的是一生的抉擇：",
+            options: [
+                { text: "仰天長嘆：「士為知己者死，女為悅己者容！」發誓不惜一切代價，必殺趙襄子以報智伯！", next: "stage1", dWill: 25, dWits: -5 },
+                { text: "君子報仇，十年不晚。必須隱忍克制，先冷靜評估趙襄子的防衛，尋找勝算最高的刺殺時機。", next: "stage1", dWill: 10, dWits: 20 },
+                { text: "亂世之中，智家已滅。為了一個死人拋棄生命並不值得，不如隱姓埋名，苟活於亂世。", next: "end_giveup", dWill: 0, dWits: 0 }
+            ]
+        },
+        stage1: {
+            stageName: "第一章：廁中磨礪",
+            text: "你潛回了晉陽。為了接近趙襄子，你隱瞞身份，將自己偽裝成一名卑微的更夫，負責修繕和打掃宮中的廁所。你在懷中藏了一把鋒利的匕首。\n\n一日，趙襄子在侍衛簇擁下前來上廁所。此時你正拿著工具在粉刷牆壁。突然，趙襄子似乎心有所感，在門口停下腳步，眉頭緊蹙。他敏銳的直覺告訴他屋內有殺氣！\n\n「裡面是誰？推出來搜身！」侍衛的大喝聲在走廊迴盪，衛兵的腳步聲逼近。你該怎麼辦？",
+            options: [
+                { text: "不再隱忍！趁他還在門口，拔出匕首一聲暴喝，直接朝趙襄子咽喉刺去！", next: "stage1_fail", dWill: 20, dWits: -20 },
+                { text: "強行壓制殺意，故意露出諂媚、惶恐的卑賤神態，繼續低頭用力刷牆，試圖矇混過去。", next: "stage1_test", dWill: -10, dWits: 25 }
+            ]
+        },
+        stage1_test: {
+            stageName: "第一章：搜身",
+            text: "雖然你極力偽裝成齷齪的苦力，但趙襄子的近身侍衛極其老練，上前面色陰沉地將你按在牆上，從你髒兮兮的衣服裡，搜出了那柄寒光閃閃的匕首！\n\n你被五花大綁推到趙襄子面前。趙襄子冷冷審問：「你是何人？誰指使你的？」\n\n你毫無懼色，昂首厲聲大喊：「我是豫讓！我要為智伯報仇！」\n\n左右侍衛大怒，紛紛拔劍欲將你亂刀砍死。趙襄子卻抬手制止，嘆息道：「智伯已死無後代，而此人還要為他報仇，這是天下的賢士、義士啊。我以後小心躲著他就是了。」說罷，他竟然下令解開繩索，將你無罪釋放。",
+            options: [
+                { text: "走出宮門，你感到無比屈辱。敵人的寬容比皮鞭更刺骨，你發誓下一次要更徹底地隱蔽自己。", next: "stage2", dWill: 20, dWits: 10 }
+            ]
+        },
+        stage1_fail: {
+            stageName: "第一章：血濺宮廷",
+            text: "你熱血湧上心頭，在狹窄的走廊上暴起發突襲！然而趙襄子的侍衛皆是百戰精兵，你還未衝到趙襄子身前三步，就被兩柄長戟狠狠掃中，重重摔在地上，隨後被數十把長劍死死壓住。\n\n趙襄子居高臨下看著你。你嘴角流血，依然怒目圓睜：「趙賊！恨不能飲爾之血，為智伯報仇！」\n\n趙襄子震撼於你的忠義，制止了想殺你的侍衛：「智伯雖死，竟有如此忠臣。他是義士，殺之不祥。」他搖了搖頭，命人將你抬出宮廷釋放。\n\n這次魯莽的失敗讓你的身體受了輕傷，且全城都記住了你的長相。你回到密室，看著鏡中的自己...",
+            options: [
+                { text: "只要還有一口氣在，復仇就不會停止。既然這張臉被認出來了，那就毀掉它！", next: "stage2", dWill: 25, dWits: -10 }
+            ]
+        },
+        stage2: {
+            stageName: "第二章：漆身吞炭",
+            text: "經歷了第一次的失敗，你深刻意識到，只要趙襄子的眼線還認得這張臉，你就絕無可能接近他。\n\n在昏暗的密室裡，你架起了一盆炭火，身旁擺著一桶劇毒的生漆。\n你深吸一口氣，將黏稠的生漆塗滿全身，皮膚瞬間泛起無數膿瘡、潰爛不堪，原本端正的面容變得如同惡鬼一般。\n緊接著，你夾起一塊滾燙、泛著紅光的炭火，狠下心塞入喉中！焦灼的劇痛讓你幾乎暈厥，喉嚨冒出黑煙。當你再次開口，聲音已經沙啞刺耳，連你自己都聽不懂。\n\n你穿著破爛的衣服來到集市乞討。你的妻子路過你身邊，施捨了一文錢，竟然完全沒認出眼前的惡鬼就是丈夫。但，此時一位與你相交甚深的好友卻盯著你的眼神，認出了你。他把你拉到暗處，流淚痛哭：「豫讓！你何苦自殘至此？以你的才能，如果假裝投靠趙襄子，他必重用你。到時候你作為內應暗算他，豈不輕而易舉？何必用這種痛苦的方法？」",
+            options: [
+                { text: "沙啞地怒斥朋友：「托交事仇，而求弒之，是懷二心以事君也！我這樣做，就是要讓天下懷二心事君的臣子感到羞恥！」拒絕他的建議。", next: "stage3", dWill: 30, dWits: -15 },
+                { text: "內心深受震撼。朋友說得有理，若能成功復仇，名聲算什麼？但看著自己已經毀掉的容貌與嗓音，現在去投靠似乎已太遲，只能繼續執行伏擊計劃。", next: "stage3", dWill: -10, dWits: 20 }
+            ]
+        },
+        stage3: {
+            stageName: "第三章：赤橋伏擊",
+            text: "數日後，你打聽到精確線報：趙襄子今日將乘車出巡，必經城外的「赤橋」。\n\n天剛蒙蒙亮，你便忍著全身皮膚潰爛的劇痛，換上乞丐的破衣，死死蜷縮在赤橋黑漆漆的橋墩之下。寒風刺骨，冰冷的河水漫過你的雙腳。\n\n不知道過了幾個時辰，遠處傳來震耳的馬蹄聲與車輪滾滾聲。趙襄子的儀仗隊來了！\n然而，當精良的馬車剛駛上橋頭，拉車的駿馬突然受驚，人立而起，瘋狂長嘶。趙襄子在車內臉色大變，猛地拔出佩劍，厲聲喝道：「駿馬驚厥，必有刺客！這一定是豫讓，給我搜橋底！」\n\n無數甲兵長槍如林，朝著橋底蜂擁而至，你已經被徹底包圍，退無可退！",
+            options: [
+                { text: "不顧一切地從橋底躍出，踩著冰冷的河水，瘋狂揮舞藏在袖中的短劍，試圖強行衝破甲兵的防線！", next: "stage4", dWill: 20, dWits: -20 },
+                { text: "知道正面強衝毫無勝算，你緩緩從橋底走出，高舉雙手示意並無兵器，眼神死死盯著車上的趙襄子，要求對話。", next: "stage4", dWill: -5, dWits: 25 }
+            ]
+        },
+        stage4: {
+            stageName: "第四章：橋頭悲歌",
+            text: "你終究還是被重重鐵甲掀翻在地，無數柄冰冷的長槍抵在你的咽喉與胸口。趙襄子從馬車上下來，看著眼前這個全身長滿膿瘡、面目全非、如同厲鬼般的乞丐，眼中滿是複雜的情感與痛心。\n\n趙襄子痛心地責問你：「豫讓！你當年也曾侍奉過范氏與中行氏吧？智伯把他們兩家都滅了，你非但不報仇，反而委身臣服於智伯。如今我滅了智伯，你為什麼偏偏唯獨對他如此死心塌地，甚至不惜自殘身體也要為他報仇？！」\n\n四周死一般寂靜，只有風聲掠過。你沙啞的喉嚨發出低沉的聲音：",
+            options: [
+                { text: "「范氏、中行氏眾人遇我，我故眾人報之；至於智伯，國士遇我，我故國士報之！」（大聲咆哮歷史名言）", next: "final_check", dWill: 30, dWits: 0 },
+                { text: "「人心皆有秤。智伯知我、重我，視我為手足。今日我雖失敗，但若能以我之血，喚醒天下不忠之臣，足矣！」", next: "final_check", dWill: 15, dWits: 15 }
+            ]
+        }
+    };
+
+    function updateStatus() {
+        document.getElementById('will-display').innerText = will;
+        document.getElementById('wits-display').innerText = wits;
+    }
+
+    function goToStage(stageKey) {
+        if (stageKey === 'final_check') {
+            determineEnding();
+            return;
+        }
+
+        if (stageKey === 'end_giveup') {
+            renderEnd("【結局：歸隱山林，湮沒洪流】\n\n你選擇了放下。智伯的恩情雖重，但時代的洪流無可阻擋。你遠走他鄉，隱姓埋名成為了一個普通的農夫。\n\n幾十年後，趙國日益強大。你在田壟間曬著太陽，聽著鄉里談論當年智伯的覆滅，你只是默默抽著煙，看著自己粗糙、完好卻平庸的手掌。你活了下來，但豫讓這個名字，永遠消失在歷史的塵埃中。");
+            return;
+        }
+
+        const stage = gameData[stageKey];
+        document.getElementById('stage-display').innerText = stage.stageName;
+        document.getElementById('story-text').innerText = stage.text;
+        
+        const optionsBox = document.getElementById('options-box');
+        optionsBox.innerHTML = '';
+        
+        stage.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt.text;
+            btn.onclick = () => {
+                will += opt.dWill;
+                wits += opt.dWits;
+                updateStatus();
+                goToStage(opt.next);
+            };
+            optionsBox.appendChild(btn);
+        });
+    }
+
+    function determineEnding() {
+        // 結局判定矩陣
+        if (will >= 110 && wits < 40) {
+            // 終極修羅結局：刺殺成功
+            renderEnd("【結局一：修羅噬主，歷史改寫】\n\n趙襄子聽完你的國士之論，深受動容，長嘆一聲。就在他心神震撼、防備降到最低的一瞬間——\n\n你那高達 " + will + " 的恐怖執念打破了肉體的極限！你爆發出非人的速度，硬生生頂著兩柄刺穿肋骨的長槍，瘋狂向前猛衝！藏在口中的淬毒刀片吐在手中，在所有人驚駭的目光中，一刀封喉，精準刺穿了趙襄子的咽喉！\n\n趙襄子捂著脖子倒下，血流如注。你在密密麻麻的亂刀臨身前，看著倒下的仇敵，發出刺耳的狂笑：「主公……豫讓……報恩了！」\n\n趙襄子身死，趙國大亂，三家分晉的歷史在此刻走上了完全不同的未知分歧點。");
+        } 
+        else if (wits >= 100) {
+            // 智謀結局
+            renderEnd("【結局二：國士之辯，全身而退】\n\n你高達 " + wits + " 的智謀此時發揮了作用。你那句「眾人遇我，眾人報之；國士遇我，國士報之」的宏大論述，徹底擊中了趙襄子的內心。他呆立良久，看著你潰爛的身體，眼中竟然流下眼淚。\n\n趙襄子感嘆道：「豫子，你是千古難得的義士。孤若殺你，天下人必罵孤殘害忠良；孤若不放你，你又必來尋仇。今日，孤將這赤橋賜名為『豫讓橋』，孤賞賜你黃金百兩，並昭告天下你的忠義。請你為天下的臣子留一條活路吧！」\n\n趙襄子留下了衣服與黃金，親自率軍繞道而行。你站在橋下，看著退去的軍隊。你的忠義驚天動地，逼得一國之主只能退讓。你雖未弒君，但已在精神上徹底擊敗了趙襄子，千古傳頌。");
+        } 
+        else if (will >= 80 && wits >= 50) {
+            // 還原歷史正局
+            renderEnd("【結局三：斬衣三躍，千古絕唱】\n\n（歷史正局）\n趙襄子聽完你的話，唏噓不已，流淚道：「豫讓，你對智伯，確實盡了臣子的本份。但孤今日也絕不能再放過你了，你自裁吧。」\n\n你深知今日絕無可能生還，昂首笑道：「臣聞明主不掩人之美，而忠臣有死名之義。前日君寬大放我，天下無不稱讚。今日臣自知難逃一死，不戰而求君之衣服，擊之以致報仇之意，則雖死無恨！」\n\n趙襄子感其至誠，悲感交集，傳令解下自己的華貴錦袍遞給你。\n\n你接過長袍，眼中熱淚盈眶。你拔出神劍，腳踏赤橋，拔地三躍！凌空揮劍狠狠斬向袍服，衣帛撕裂之聲清脆響亮。你厲疾大喊：「吾可以下報智伯矣！！」\n\n隨後，你反手橫劍自刎，血染赤橋。\n\n豫讓雖死，但他「斬衣三躍」的壯舉與「士為知己者死」的遺言，成為了中國歷史上「忠義」二字的最高豐碑。趙國的士人聽聞此消息，無不為之落淚。");
+        } 
+        else {
+            // 悲慘失敗結局
+            renderEnd("【結局四：功敗垂成，遺恨赤橋】\n\n你試圖發動最後的突擊，但先前的自殘與毀容讓你的身體早已虛弱不堪，而你的智謀也未能說服趙襄子。\n\n趙襄子冷冷地看著你：「豫讓，孤一而再、再而三地容忍你，你卻冥頑不靈。殺了。」\n\n冷酷的軍令下達，密密麻麻的長槍和亂箭瞬間將你淹沒。你倒在冰冷的河水中，手無力地伸向馬車的方向，卻連對方的衣角都沒碰到。你帶著無盡的遺憾與不甘閉上了雙眼。主公的仇未報，自己的名號也未能流傳，空餘赤橋下的不盡流水，日夜悲鳴。");
+        }
+    }
+
+    function renderEnd(endText) {
+        document.getElementById('stage-display').innerText = "命運結算";
+        document.getElementById('story-text').innerText = endText;
+        
+        const optionsBox = document.getElementById('options-box');
+        optionsBox.innerHTML = '';
+        
+        const resetBtn = document.createElement('button');
+        resetBtn.innerText = " ↩ 命運輪迴：重新抉擇人生";
+        resetBtn.style.textAlign = "center";
+        resetBtn.style.borderColor = "#ccaa44";
+        resetBtn.onclick = () => {
+            will = 50;
+            wits = 50;
+            updateStatus();
+            goToStage('start');
+        };
+        optionsBox.appendChild(resetBtn);
+    }
+
+    // 初始化遊戲
+    updateStatus();
+    goToStage('start');
+</script>
+
+</body>
+</html>
